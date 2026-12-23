@@ -42,7 +42,7 @@ in section 6.3 are **required**, not optional.
 | 4 | Every request without the bearer token gets 401, so Railway's health check always fails. | [`http_app.py`](../src/workspace_actions_mcp/http_app.py) | 3.3 |
 | 5 | The SDK rejects unknown `Host` headers with 421. The Railway hostname must be allowed. | `MCP_ALLOWED_HOSTS` | 6.3 (config only) |
 | 6 | `credentials.json`, `token.json` and `.env` sit in the project root and would be uploaded by `railway up` or `docker build` without ignore files. | project root | 4.2 |
-| 7 | The project is not a git repository, so Railway's GitHub deploy is not available yet. | — | 6.1 |
+| 7 | ~~The project is not a git repository.~~ Done: pushed to the public repository `barath968/mcp-server_reviews_grow`. | — | 6.1 |
 
 ---
 
@@ -268,9 +268,20 @@ is stored in Railway.
 
 Choose one:
 
-- **GitHub (recommended).** `git init`, commit (the existing `.gitignore` already excludes the
-  secrets; run `git status` and check before the first commit), push to a **private** repository,
-  and create the Railway service from it. Every push to the main branch deploys.
+- **GitHub (recommended).** Create the Railway service from the repository
+  `barath968/mcp-server_reviews_grow` (branch `main`). Every push to `main` deploys.
+
+  The repository is **public**. That is safe because the server's protection comes from values
+  kept only in Railway's variables (`MCP_AUTH_TOKEN`, `GOOGLE_TOKEN_JSON` and the allowlists), not
+  from the code being hidden. To keep it that way:
+
+  - Never commit `.env`, `credentials*.json` or `token*.json`. The `.gitignore` blocks them; still
+    run `git status` before each commit. If a secret is ever pushed, **revoke it at once**:
+    deleting it in a later commit does not remove it from the history.
+  - Put no real values in `railway.json` or `.env.example`. Recipient addresses and document IDs
+    go only in Railway's variables.
+  - Leave Railway's **PR environments** off (the default), so a pull request from someone else
+    cannot start a deployment.
 - **CLI.** `npm i -g @railway/cli`, `railway login`, `railway init`, `railway up`. Deploys the local
   folder as it is; relies on the ignore files in 4.2.
 
@@ -402,7 +413,7 @@ Railway; use it first when in doubt.
 - [ ] Dedicated `token-railway.json` created with both scopes
 
 **Railway**
-- [ ] Source connected (private repo or CLI)
+- [ ] Source connected (public GitHub repo, PR environments off)
 - [ ] Domain generated; `MCP_ALLOWED_HOSTS` matches it
 - [ ] Sealed `MCP_AUTH_TOKEN` and `GOOGLE_TOKEN_JSON`
 - [ ] `ALLOWED_RECIPIENTS` and `ALLOWED_DOC_IDS` set
