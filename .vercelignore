@@ -1,4 +1,4 @@
-# Secrets: must never reach the image or the build context
+# Secrets: must never be uploaded to Vercel
 .env
 .env.*
 credentials*.json
@@ -16,3 +16,4 @@ examples/
 docs/
 .git/
 .claude/
+.vercel/

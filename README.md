@@ -163,7 +163,7 @@ These run in OpenAI's cloud, so they cannot reach your computer directly. OpenAI
 |---|---|
 | Start a local program | The JSON block above |
 | Open a local URL and send a custom header | HTTP mode |
-| Only reach a public URL, and send a custom header | HTTP mode behind an HTTPS reverse proxy, with the public hostname in `MCP_ALLOWED_HOSTS`. To host it on Railway, see [docs/deployment-plan.md](docs/deployment-plan.md) |
+| Only reach a public URL, and send a custom header | HTTP mode behind an HTTPS reverse proxy, with the public hostname in `MCP_ALLOWED_HOSTS`. To host it on Vercel, see [docs/deployment-plan.md](docs/deployment-plan.md) |
 | Only reach a public URL, and only sign in with OAuth | Not supported |
 
 `MCP_ALLOWED_HOSTS` must match the `Host` header exactly: `mcp.example.com`, or `mcp.example.com:8443` if the address includes a port.
@@ -190,10 +190,8 @@ Set these in `.env` or as environment variables. Environment variables win. An i
 | `MAX_RECIPIENTS` | `10` | Limit for to, cc and bcc together |
 | `GOOGLE_CREDENTIALS_PATH` | `~/.config/workspace-actions-mcp/credentials.json` | OAuth client file |
 | `GOOGLE_TOKEN_PATH` | `~/.config/workspace-actions-mcp/token.json` | Saved sign-in |
-| `GOOGLE_TOKEN_JSON` | none | Hosting only: the content of `token.json`, written to `GOOGLE_TOKEN_PATH` at startup. Replaces the file if its refresh token differs |
-| `MCP_HTTP_HOST` | `127.0.0.1` | Address for HTTP mode. Use `0.0.0.0` only in a container behind an HTTPS proxy |
+| `GOOGLE_TOKEN_JSON` | none | Vercel only (required there): the content of `token.json`, written to `GOOGLE_TOKEN_PATH` at startup. Replaces the file if its refresh token differs |
 | `MCP_HTTP_PORT` | `8765` | Port for HTTP mode |
-| `PORT` | none | Set by hosting platforms such as Railway. Overrides `MCP_HTTP_PORT` |
 | `MCP_AUTH_TOKEN` | none | Required in HTTP mode, at least 32 characters |
 | `MCP_ALLOWED_HOSTS` | empty | Extra `Host` values to accept behind a reverse proxy |
 | `LOG_LEVEL` | `INFO` | Log detail |

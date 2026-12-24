@@ -15,6 +15,8 @@ from .server import create_server
 
 logger = logging.getLogger(__name__)
 
+HTTP_HOST = "127.0.0.1"  # Deliberately not configurable.
+
 
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -60,12 +62,6 @@ def _log_startup(settings: Settings, transport: str) -> None:
         settings.max_recipients,
     )
     if transport == "http":
-        logger.info("Listening on %s:%d", settings.mcp_http_host, settings.http_port())
-        if settings.listens_publicly():
-            logger.warning(
-                "Listening beyond this computer: the bearer token is the only access control. "
-                "Use this only behind an HTTPS proxy."
-            )
         if not settings.allowed_recipients:
             logger.warning("ALLOWED_RECIPIENTS is empty: agents can email anyone.")
         if not settings.allowed_doc_ids:
@@ -84,7 +80,7 @@ def _run(args: argparse.Namespace) -> None:
     if args.transport == "http":
         app = create_http_app(server, settings)
         _log_startup(settings, "http")
-        uvicorn.run(app, host=settings.mcp_http_host, port=settings.http_port(), log_config=None)
+        uvicorn.run(app, host=HTTP_HOST, port=settings.mcp_http_port, log_config=None)
     else:
         _log_startup(settings, "stdio")
         server.run("stdio")

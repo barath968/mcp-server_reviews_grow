@@ -29,6 +29,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/workspace_actions_mcp"]
 
+# Vercel loads `app` from this module. See docs/deployment-plan.md.
+[tool.vercel]
+entrypoint = "vercel_app:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

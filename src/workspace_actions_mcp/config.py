@@ -13,8 +13,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE: Path | None = PROJECT_ROOT / ".env"
 DEFAULT_DIR = Path("~/.config/workspace-actions-mcp")
 MIN_AUTH_TOKEN_LENGTH = 32
-LOOPBACK_HOST = "127.0.0.1"
-LOOPBACK_HOSTS = frozenset({LOOPBACK_HOST, "::1", "localhost"})
 
 _LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
 _DOMAIN = rf"{_LABEL}(?:\.{_LABEL})+"
@@ -23,7 +21,6 @@ _ADDRESS_RE = re.compile(rf"{_ATOM}(?:\.{_ATOM})*@{_DOMAIN}")
 _DOMAIN_ENTRY_RE = re.compile(rf"@{_DOMAIN}")
 _DOCUMENT_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 _HOST_ENTRY_RE = re.compile(r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::(?:\d+|\*))?")
-_BIND_HOST_RE = re.compile(r"[A-Za-z0-9.-]+|[0-9A-Fa-f:]+")
 
 
 class ConfigError(Exception):
@@ -58,18 +55,14 @@ class Settings(BaseSettings):
 
     google_credentials_path: Path = DEFAULT_DIR / "credentials.json"
     google_token_path: Path = DEFAULT_DIR / "token.json"
-    # For hosts with no persistent disk: the content of a token.json file. Written to
+    # For serverless hosts such as Vercel: the content of a token.json file. Written to
     # google_token_path at startup (see auth.seed_token_from_env).
     google_token_json: SecretStr | None = None
     dry_run: bool = False
     allowed_recipients: Annotated[tuple[str, ...], NoDecode] = ()
     allowed_doc_ids: Annotated[tuple[str, ...], NoDecode] = ()
     max_recipients: int = Field(default=10, ge=1)
-    # Loopback by default. Only a container behind a proxy (such as Railway) should use 0.0.0.0.
-    mcp_http_host: str = LOOPBACK_HOST
     mcp_http_port: int = Field(default=8765, ge=1, le=65535)
-    # Injected by Railway and most other hosting platforms. Wins over MCP_HTTP_PORT when set.
-    port: int | None = Field(default=None, ge=1, le=65535)
     mcp_auth_token: SecretStr | None = None
     mcp_allowed_hosts: Annotated[tuple[str, ...], NoDecode] = ()
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
@@ -127,23 +120,6 @@ class Settings(BaseSettings):
                     "such as mcp.example.com or mcp.example.com:8443."
                 )
         return value
-
-    @field_validator("mcp_http_host")
-    @classmethod
-    def _check_bind_host(cls, value: str) -> str:
-        value = value.strip()
-        if not _BIND_HOST_RE.fullmatch(value):
-            raise ValueError(
-                "must be an IP address or hostname without a port, such as 127.0.0.1 or 0.0.0.0."
-            )
-        return value
-
-    def http_port(self) -> int:
-        """The port to listen on in HTTP mode: PORT if the platform set it, else MCP_HTTP_PORT."""
-        return self.port if self.port is not None else self.mcp_http_port
-
-    def listens_publicly(self) -> bool:
-        return self.mcp_http_host not in LOOPBACK_HOSTS
 
     def http_auth_token(self) -> str:
         """Return the HTTP access token, or raise ConfigError. Only HTTP mode needs one."""

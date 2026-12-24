@@ -256,8 +256,9 @@ Points that are easy to get wrong:
 - **Passing `transport_security` replaces the SDK's localhost defaults.** They must be listed again alongside `MCP_ALLOWED_HOSTS`.
 - **Host matching is exact.** Use `mcp.example.com` for a proxy on port 443, and `mcp.example.com:8443` or `mcp.example.com:*` if the port appears in the header.
 - **Compare bytes.** `hmac.compare_digest` raises an error on non-ASCII strings.
-- **Run uvicorn on `127.0.0.1` by default** and with `log_config=None`, so it uses the project's stderr logging. `MCP_HTTP_HOST` exists only for a container behind an HTTPS proxy (see [deployment-plan.md](deployment-plan.md)); any non-loopback value logs a warning at startup. `PORT`, set by hosting platforms, overrides `MCP_HTTP_PORT`.
-- **`GET /healthz` is answered before the token and Host checks**, for platform health checks. It returns only `{"status": "ok"}`, never configuration or account details.
+- **Run uvicorn with `host="127.0.0.1"` hard-coded** and `log_config=None`, so it uses the project's stderr logging. There is deliberately no setting for the host.
+- **On Vercel there is no uvicorn.** `serverless.py` builds the same app for Vercel's Python runtime, which serves it over HTTPS. Because the runtime may not send ASGI lifespan events, that app starts a fresh SDK session manager around each request; this is safe because the server is stateless (see [deployment-plan.md](deployment-plan.md)).
+- **`GET /healthz` is answered before the token and Host checks**, for uptime checks on a hosted deployment. It returns only `{"status": "ok"}`, never configuration or account details.
 - The 401 may carry a plain `WWW-Authenticate: Bearer` header, but no OAuth metadata.
 
 At startup in HTTP mode, log a warning for each empty allowlist.
@@ -313,7 +314,7 @@ On Windows, `0600` has no real effect. Protection comes from the user-profile fo
 
 ### 7.3 Two separate credentials
 
-The Google token lives only in `auth.py` and the Google service object. `MCP_AUTH_TOKEN` is used only in `http_app.py`. No function receives both, apart from `Settings`, which holds the MCP token, the Google token's *path*, and, when hosted, `GOOGLE_TOKEN_JSON`. Only `auth.seed_token_from_env` reads that value; it writes it to the token path at startup and never logs it.
+The Google token lives only in `auth.py` and the Google service object. `MCP_AUTH_TOKEN` is used only in `http_app.py`. No function receives both, apart from `Settings`, which holds the MCP token, the Google token's *path*, and, on Vercel, `GOOGLE_TOKEN_JSON`. Only `auth.seed_token_from_env` reads that value; it writes it to the token path at startup and never logs it.
 
 ## 8. Google HTTP layer and the single-attempt rule
 

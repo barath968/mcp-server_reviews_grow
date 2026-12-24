@@ -145,40 +145,9 @@ def test_http_startup(monkeypatch, capsys, restore_logging, restricted):
 
 def test_health_needs_no_token_and_reveals_nothing(url):
     health = url.replace("/mcp", "/healthz")
-    response = httpx2.get(health, headers={"Host": "healthcheck.railway.app"})
+    response = httpx2.get(health, headers={"Host": "uptime-checker.example"})
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert httpx2.post(health).status_code == 401
     assert httpx2.get(health + "/x").status_code == 401
     assert post(url).status_code == 401
-
-
-def test_http_listens_where_the_platform_says(monkeypatch, restore_logging, capsys):
-    started = {}
-    monkeypatch.setattr(uvicorn, "run", lambda app, **options: started.update(options))
-    monkeypatch.setenv("MCP_AUTH_TOKEN", TOKEN)
-    monkeypatch.setenv("MCP_HTTP_HOST", "0.0.0.0")
-    monkeypatch.setenv("MCP_HTTP_PORT", "9000")
-    monkeypatch.setenv("PORT", "8080")
-    assert main(["--transport", "http"]) == 0
-    assert started == {"host": "0.0.0.0", "port": 8080, "log_config": None}
-    assert "bearer token is the only access control" in capsys.readouterr().err
-
-
-def test_mcp_http_port_is_used_without_port(monkeypatch, restore_logging):
-    started = {}
-    monkeypatch.setattr(uvicorn, "run", lambda app, **options: started.update(options))
-    monkeypatch.setenv("MCP_AUTH_TOKEN", TOKEN)
-    monkeypatch.setenv("MCP_HTTP_PORT", "9000")
-    assert main(["--transport", "http"]) == 0
-    assert started["port"] == 9000
-    assert started["host"] == "127.0.0.1"
-
-
-@pytest.mark.parametrize("host", ["http://0.0.0.0", "0.0.0.0:80", "a b", "[::1]"])
-def test_bad_bind_host_stops_startup(monkeypatch, capsys, restore_logging, host):
-    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: pytest.fail("server started"))
-    monkeypatch.setenv("MCP_AUTH_TOKEN", TOKEN)
-    monkeypatch.setenv("MCP_HTTP_HOST", host)
-    assert main(["--transport", "http"]) == 2
-    assert "MCP_HTTP_HOST: " in capsys.readouterr().err
